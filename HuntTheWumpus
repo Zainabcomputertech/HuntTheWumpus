@@ -1,0 +1,241 @@
+Hunt the Wumpus Game
+(Object-Oriented Programming Version)
+
+import random
+
+# Constant for the number of arrows the player starts with
+ARROWS = 5
+
+# Dictionary representing the cave system.
+# Each cave is connected to exactly three other caves.
+CAVES = {
+    1: [2, 5, 8],
+    2: [1, 3, 10],
+    3: [2, 4, 12],
+    4: [3, 5, 14],
+    5: [1, 4, 6],
+    6: [5, 7, 15],
+    7: [6, 8, 17],
+    8: [1, 7, 9],
+    9: [8, 10, 18],
+    10: [2, 9, 11],
+    11: [10, 12, 19],
+    12: [3, 11, 13],
+    13: [12, 14, 20],
+    14: [4, 13, 15],
+    15: [6, 14, 16],
+    16: [15, 17, 20],
+    17: [7, 16, 18],
+    18: [9, 17, 19],
+    19: [11, 18, 20],
+    20: [13, 16, 19]
+}
+
+# Player Class
+# Stores the player's current cave and number of arrows.
+class Player:
+
+    def __init__(self, cave):
+        # Starting cave
+        self.cave = cave
+
+        # Player starts with 5 arrows
+        self.arrows = ARROWS
+
+# Wumpus Class
+# Stores the Wumpus location and allows it to move.
+class Wumpus:
+
+    def __init__(self, cave):
+        self.cave = cave
+
+    # Move the Wumpus into one of its connected caves
+    def move(self):
+        self.cave = random.choice(CAVES[self.cave])
+
+# Bat Class
+# Stores the location of a bat.
+class Bat:
+
+    def __init__(self, cave):
+        self.cave = cave
+
+# Pit Class
+# Stores the location of a pit.
+class Pit:
+
+    def __init__(self, cave):
+        self.cave = cave
+
+# Game Class
+# Controls the entire game.
+class Game:
+
+     # Create all game objects and place them in random caves
+       def __init__(self):
+
+        # Randomly choose five different caves
+        locations = random.sample(range(1, 21), 5)
+
+        # Create player
+            self.player = Player(locations[0])
+
+        # Create Wumpus
+        self.wumpus = Wumpus(locations[1])
+
+        # Create one bat
+        self.bats = [Bat(locations[2])]
+
+        # Create two pits
+        self.pits = [Pit(locations[3]), Pit(locations[4])]
+
+        # Display the player's current status
+    def status(self):
+
+        print("\n--------------------------------------")
+        print("You are in cave", self.player.cave)
+        print("Connected caves:", CAVES[self.player.cave])
+        print("Arrows remaining:", self.player.arrows)
+        print("--------------------------------------")
+
+        # Adjacent caves
+        neighbours = CAVES[self.player.cave]
+
+        # Warning if Wumpus is nearby
+        if self.wumpus.cave in neighbours:
+            print("You smell a Wumpus.")
+
+        # Warning if bats are nearby
+        if any(bat.cave in neighbours for bat in self.bats):
+            print("You hear bats.")
+
+        # Warning if pits are nearby
+        if any(pit.cave in neighbours for pit in self.pits):
+            print("You feel a draft.")
+
+     # Validate player input
+    # The player must choose a connected cave.
+      def get_cave(self, message):
+
+        while True:
+
+            try:
+                cave = int(input(message))
+
+                # Check if cave is connected
+                if cave in CAVES[self.player.cave]:
+                    return cave
+
+            except ValueError:
+                pass
+
+            print("Invalid choice. Select a connected cave.")
+
+    # Shoot an arrow
+     def shoot(self):
+
+        # Cannot shoot if no arrows remain
+        if self.player.arrows <= 0:
+            return False
+
+        target = self.get_cave("Shoot into cave: ")
+
+        # Use one arrow
+        self.player.arrows -= 1
+
+        # Player wins if arrow hits the Wumpus
+        if target == self.wumpus.cave:
+            print("You killed the Wumpus!")
+            return True
+
+        # Arrow missed
+        print("Miss!")
+
+        # 75% chance the Wumpus moves
+        if random.random() < 0.75:
+            self.wumpus.move()
+
+        # End game if out of arrows
+        return self.player.arrows == 0
+
+      # Move the player
+    def move(self):
+
+        # Move into chosen cave
+        self.player.cave = self.get_cave("Move to cave: ")
+
+              # Check for bats
+     
+        while any(self.player.cave == bat.cave for bat in self.bats):
+
+            print("Bats whisk you away!")
+
+            # Move player to a random cave
+            self.player.cave = random.randint(1, 20)
+
+        
+        # Check for pits
+      
+        if any(self.player.cave == pit.cave for pit in self.pits):
+
+            print("You fell into a pit!")
+            return True
+
+        # Check for the Wumpus
+ 
+        if self.player.cave == self.wumpus.cave:
+
+            # 50% chance the Wumpus moves away
+            if random.random() < 0.5:
+
+                print("The Wumpus moved!")
+                self.wumpus.move()
+
+            else:
+
+                print("The Wumpus ate you!")
+                return True
+
+        return False
+
+       # Main game loop
+
+    def play(self):
+
+        print("======================================")
+        print("        HUNT THE WUMPUS")
+        print("======================================")
+
+        game_over = False
+
+        while not game_over:
+
+            # Display warnings and status
+            self.status()
+
+            # Ask player for action
+            action = input("\n(M)ove or (S)hoot: ").strip().upper()
+
+            # Shoot
+            if action == "S":
+
+                game_over = self.shoot()
+
+                # Check for no arrows remaining
+                if self.player.arrows == 0 and not game_over:
+                    print("Out of arrows!")
+                    game_over = True
+
+            # Move
+            else:
+
+                game_over = self.move()
+
+        # End message
+        print("\nGame Over")
+
+# Program Entry Point
+# This code only runs when the file is executed directly.
+if __name__ == "__main__":
+    Game().play()
+
